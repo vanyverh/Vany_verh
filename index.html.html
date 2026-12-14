@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>vany_verh</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Plus Jakarta Sans, Inter, Noto Sans JP & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400&family=Noto+Sans+JP:wght@300;400;500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script>
+    // Configure Tailwind CSS for class-based twilight mode and typography tokens
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', '"Inter"', '"Noto Sans JP"', 'sans-serif'],
+            jp: ['"Noto Sans JP"', '"Inter"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Smooth transition for sunset / twilight atmosphere overlays */
+    .atmosphere-layer {
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), background 0.55s ease;
+    }
+
+    /* Frosted glass surface effect */
+    .glass-surface {
+      backdrop-filter: blur(22px) saturate(145%);
+      -webkit-backdrop-filter: blur(22px) saturate(145%);
+    }
+  </style>
+</head>
+<body class="relative h-[100dvh] w-full overflow-hidden font-sans antialiased text-stone-900 dark:text-[#F8F3EE] selection:bg-amber-200/50 dark:selection:bg-amber-500/30 flex flex-col justify-between px-4 py-3.5 sm:px-6 sm:py-5 bg-[#2A2226]">
+
+  <!-- Full-screen background: sunset sky and city skyline anchored to the bottom -->
+  <div class="fixed inset-0 -z-20 overflow-hidden pointer-events-none select-none">
+    <img
+      src="GEM_PHOTO_9692BC15-C313-4CFD-ADCB-2A71C65AC0B6_L0_001_89496981-590E-442B-830C-899BC80A17B1_IMG_3519.heic"
+      alt="Sunset sky and city skyline"
+      onerror="this.style.opacity='0';"
+      class="w-full h-full object-cover object-bottom sm:object-[center_85%] scale-[1.01]"
+    />
+    <!-- Warm fallback gradient in case HEIC is unsupported in a browser -->
+    <div class="absolute inset-0 -z-10 bg-gradient-to-b from-[#C9B3B3] via-[#DFB4A0] to-[#3B3034]"></div>
+  </div>
+
+  <!-- Lighting overlay toggled between warm sunset and deep twilight -->
+  <div
+    id="atmosphere-overlay"
+    class="fixed inset-0 -z-10 pointer-events-none atmosphere-layer bg-gradient-to-b from-[#F5C6AA]/15 via-[#241D22]/15 to-[#141013]/50"
+  ></div>
+
+  <!-- Top bar: card badge, EN/JP language toggle, QR modal button, and Sunset/Twilight toggle -->
+  <header class="relative z-10 w-full max-w-sm mx-auto flex items-center justify-between shrink-0">
+    <div class="px-3 py-1 rounded-full glass-surface bg-white/55 dark:bg-[#1B171B]/65 border border-white/50 dark:border-amber-100/15 shadow-sm font-mono text-[10px] tracking-[0.22em] uppercase text-stone-800 dark:text-stone-200 select-none">
+      <span id="header-label">CARD · 01</span>
+    </div>
+
+    <div class="flex items-center gap-1.5">
+      <!-- Language switcher: EN / JP -->
+      <div class="inline-flex items-center rounded-full glass-surface bg-white/55 dark:bg-[#1B171B]/65 border border-white/50 dark:border-amber-100/15 p-0.5 shadow-sm" role="group" aria-label="Language switcher">
+        <button
+          id="btn-en"
+          type="button"
+          onclick="setLanguage('en')"
+          class="px-2.5 py-0.5 text-[11px] font-medium tracking-wider rounded-full transition-all duration-300 bg-stone-900 text-amber-50 dark:bg-[#F5E6D8] dark:text-[#1A1619]"
+        >
+          EN
+        </button>
+        <button
+          id="btn-jp"
+          type="button"
+          onclick="setLanguage('jp')"
+          class="px-2.5 py-0.5 text-[11px] font-medium tracking-wider rounded-full transition-all duration-300 text-stone-700 hover:text-stone-950 dark:text-stone-300 dark:hover:text-white"
+        >
+          JP
+        </button>
+      </div>
+
+      <!-- QR code modal trigger -->
+      <button
+        type="button"
+        onclick="toggleQrModal(true)"
+        aria-label="Show QR Code"
+        title="QR Code"
+        class="p-2 rounded-full glass-surface bg-white/55 dark:bg-[#1B171B]/65 border border-white/50 dark:border-amber-100/15 text-stone-800 hover:text-stone-950 dark:text-stone-200 dark:hover:text-white shadow-sm transition-all duration-300 active:scale-95"
+      >
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect width="5" height="5" x="3" y="3" rx="1"></rect>
+          <rect width="5" height="5" x="16" y="3" rx="1"></rect>
+          <rect width="5" height="5" x="3" y="16" rx="1"></rect>
+          <path d="M21 16h-3a2 2 0 0 0-2 2v3"></path>
+          <path d="M21 21v.01"></path>
+          <path d="M12 7v3a2 2 0 0 1-2 2H7"></path>
+          <path d="M3 12h.01"></path>
+          <path d="M12 3h.01"></path>
+          <path d="M12 16v.01"></path>
+          <path d="M16 12h1"></path>
+          <path d="M21 12v.01"></path>
+          <path d="M12 21v-1"></path>
+        </svg>
+      </button>
+
+      <!-- Atmosphere toggle: Sunset / Twilight -->
+      <button
+        type="button"
+        onclick="toggleAtmosphere()"
+        aria-label="Toggle Sunset or Twilight"
+        title="Sunset / Twilight"
+        class="p-2 rounded-full glass-surface bg-white/55 dark:bg-[#1B171B]/65 border border-white/50 dark:border-amber-100/15 text-stone-800 hover:text-stone-950 dark:text-amber-200 dark:hover:text-white shadow-sm transition-all duration-300 active:scale-95"
+      >
+        <!-- Sunset sun icon -->
+        <svg class="w-3.5 h-3.5 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 10V2"></path>
+          <path d="m4.93 10.93 1.41 1.41"></path>
+          <path d="M2 18h2"></path>
+          <path d="M20 18h2"></path>
+          <path d="m19.07 10.93-1.41 1.41"></path>
+          <path d="M22 22H2"></path>
+          <path d="m16 6-4 4-4-4"></path>
+          <path d="M16 18a4 4 0 0 0-8 0"></path>
+        </svg>
+        <!-- Twilight crescent icon -->
+        <svg class="w-3.5 h-3.5 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main centered card strictly fitted inside 100dvh -->
+  <main class="relative z-10 w-full max-w-sm mx-auto flex-1 flex items-center justify-center min-h-0 py-2">
+    <section class="relative w-full rounded-[28px] glass-surface bg-gradient-to-b from-[#FFF8F3]/75 via-[#F7E7DE]/68 to-[#EBD6CC]/72 dark:from-[#231D22]/78 dark:via-[#1C171B]/82 dark:to-[#151115]/86 border border-white/65 dark:border-amber-200/20 px-6 py-7 sm:px-8 sm:py-8 shadow-[0_20px_50px_rgba(20,14,18,0.28)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.55)] transition-all duration-500">
+
+      <!-- Subtle top highlight along the glass card edge -->
+      <div class="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-amber-200/90 dark:via-amber-300/40 to-transparent"></div>
+
+      <!-- Centered identity block: username and subtitle only -->
+      <div class="text-center space-y-2 mb-5">
+        <h1 class="text-3xl sm:text-[34px] font-medium tracking-tight text-stone-900 dark:text-[#FBF6F0] drop-shadow-[0_1px_1px_rgba(255,255,255,0.35)] dark:drop-shadow-none">
+          vany_verh
+        </h1>
+
+        <p id="subtitle-label" class="text-[10px] uppercase tracking-[0.3em] text-stone-600 dark:text-amber-200/75 font-medium">
+          CREATOR
+        </p>
+      </div>
+
+      <!-- Divider line -->
+      <div class="h-px w-full bg-gradient-to-r from-transparent via-stone-900/15 dark:via-amber-100/15 to-transparent mb-4"></div>
+
+      <!-- Compact social links list -->
+      <nav aria-label="Social links" class="flex flex-col gap-1.5">
+
+        <!-- Instagram -->
+        <div class="group flex items-center justify-between p-2 sm:p-2.5 rounded-2xl border border-white/35 dark:border-white/5 bg-white/35 dark:bg-white/[0.04] hover:bg-white/65 dark:hover:bg-white/[0.09] hover:border-amber-200/70 dark:hover:border-amber-200/25 transition-all duration-300">
+          <a
+            href="https://www.instagram.com/ivanverkhavets?jplx=ZzRzaXRpZXB3djdt&utm_source=qr"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="flex items-center gap-3 flex-1 min-w-0"
+          >
+            <div class="w-9 h-9 shrink-0 rounded-xl bg-white/70 dark:bg-white/[0.07] border border-white/60 dark:border-white/10 flex items-center justify-center text-stone-900 dark:text-amber-100 group-hover:scale-105 transition-transform duration-300">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="20" height="20" x="2" y="2" rx="5" ry="5"></rect>
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                <line x1="17.5" x2="17.51" y1="6.5" y2="6.5"></line>
+              </svg>
+            </div>
+            <div class="truncate">
+              <div id="platform-ig" class="text-[13px] font-medium tracking-wide text-stone-900 dark:text-[#FBF6F0] leading-tight">
+                Instagram
+              </div>
+              <div class="font-mono text-[11px] text-stone-600 dark:text-stone-300/80 tracking-tight truncate mt-0.5">
+                @ivanverkhavets
+              </div>
+            </div>
+          </a>
+
+          <div class="flex items-center gap-0.5 shrink-0 pl-1.5">
+            <button
+              type="button"
+              onclick="copyHandle('@ivanverkhavets', this)"
+              aria-label="Copy @ivanverkhavets"
+              title="Copy @ivanverkhavets"
+              class="p-2 rounded-xl text-stone-600 hover:text-stone-950 hover:bg-white/60 dark:text-stone-300/80 dark:hover:text-white dark:hover:bg-white/10 transition-colors duration-200 active:scale-95"
+            >
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+                <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+              </svg>
+            </button>
+            <a
+              href="https://www.instagram.com/ivanverkhavets?jplx=ZzRzaXRpZXB3djdt&utm_source=qr"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Open Instagram"
+              class="p-2 rounded-xl text-stone-600 group-hover:text-stone-950 dark:text-stone-300/80 dark:group-hover:text-amber-200 transition-colors duration-200"
+            >
+              <svg class="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 17 17 7"></path>
+                <path d="M7 7h10v10"></path>
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <!-- TikTok -->
+        <div class="group flex items-center justify-between p-2 sm:p-2.5 rounded-2xl border border-white/35 dark:border-white/5 bg-white/35 dark:bg-white/[0.04] hover:bg-white/65 dark:hover:bg-white/[0.09] hover:border-amber-200/70 dark:hover:border-amber-200/25 transition-all duration-300">
+          <a
+            href="https://www.tiktok.com/@vany_verh"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="flex items-center gap-3 flex-1 min-w-0"
+          >
+            <div class="w-9 h-9 shrink-0 rounded-xl bg-white/70 dark:bg-white/[0.07] border border-white/60 dark:border-white/10 flex items-center justify-center text-stone-900 dark:text-amber-100 group-hover:scale-105 transition-transform duration-300">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"></path>
+              </svg>
+            </div>
+            <div class="truncate">
+              <div id="platform-tt" class="text-[13px] font-medium tracking-wide text-stone-900 dark:text-[#FBF6F0] leading-tight">
+                TikTok
+              </div>
+              <div class="font-mono text-[11px] text-stone-600 dark:text-stone-300/80 tracking-tight truncate mt-0.5">
+                @vany_verh
+              </div>
+            </div>
+          </a>
+
+          <div class="flex items-center gap-0.5 shrink-0 pl-1.5">
+            <button
+              type="button"
+              onclick="copyHandle('@vany_verh', this)"
+              aria-label="Copy @vany_verh"
+              title="Copy @vany_verh"
+              class="p-2 rounded-xl text-stone-600 hover:text-stone-950 hover:bg-white/60 dark:text-stone-300/80 dark:hover:text-white dark:hover:bg-white/10 transition-colors duration-200 active:scale-95"
+            >
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+                <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+              </svg>
+            </button>
+            <a
+              href="https://www.tiktok.com/@vany_verh"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Open TikTok"
+              class="p-2 rounded-xl text-stone-600 group-hover:text-stone-950 dark:text-stone-300/80 dark:group-hover:text-amber-200 transition-colors duration-200"
+            >
+              <svg class="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 17 17 7"></path>
+                <path d="M7 7h10v10"></path>
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <!-- YouTube -->
+        <div class="group flex items-center justify-between p-2 sm:p-2.5 rounded-2xl border border-white/35 dark:border-white/5 bg-white/35 dark:bg-white/[0.04] hover:bg-white/65 dark:hover:bg-white/[0.09] hover:border-amber-200/70 dark:hover:border-amber-200/25 transition-all duration-300">
+          <a
+            href="https://www.youtube.com/@Vany_verh"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="flex items-center gap-3 flex-1 min-w-0"
+          >
+            <div class="w-9 h-9 shrink-0 rounded-xl bg-white/70 dark:bg-white/[0.07] border border-white/60 dark:border-white/10 flex items-center justify-center text-stone-900 dark:text-amber-100 group-hover:scale-105 transition-transform duration-300">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17"></path>
+                <path d="m10 15 5-3-5-3z"></path>
+              </svg>
+            </div>
+            <div class="truncate">
+              <div id="platform-yt" class="text-[13px] font-medium tracking-wide text-stone-900 dark:text-[#FBF6F0] leading-tight">
+                YouTube
+              </div>
+              <div class="font-mono text-[11px] text-stone-600 dark:text-stone-300/80 tracking-tight truncate mt-0.5">
+                @Vany_verh
+              </div>
+            </div>
+          </a>
+
+          <div class="flex items-center gap-0.5 shrink-0 pl-1.5">
+            <button
+              type="button"
+              onclick="copyHandle('@Vany_verh', this)"
+              aria-label="Copy @Vany_verh"
+              title="Copy @Vany_verh"
+              class="p-2 rounded-xl text-stone-600 hover:text-stone-950 hover:bg-white/60 dark:text-stone-300/80 dark:hover:text-white dark:hover:bg-white/10 transition-colors duration-200 active:scale-95"
+            >
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+                <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+              </svg>
+            </button>
+            <a
+              href="https://www.youtube.com/@Vany_verh"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Open YouTube"
+              class="p-2 rounded-xl text-stone-600 group-hover:text-stone-950 dark:text-stone-300/80 dark:group-hover:text-amber-200 transition-colors duration-200"
+            >
+              <svg class="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 17 17 7"></path>
+                <path d="M7 7h10v10"></path>
+              </svg>
+            </a>
+          </div>
+        </div>
+
+      </nav>
+    </section>
+  </main>
+
+  <!-- Compact bottom bar -->
+  <footer class="relative z-10 w-full max-w-sm mx-auto flex items-center justify-between font-mono text-[10px] tracking-[0.2em] text-amber-50/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.65)] select-none shrink-0">
+    <span>vany_verh</span>
+    <span id="footer-lang-tag">EN / JP</span>
+  </footer>
+
+  <!-- QR code modal -->
+  <div
+    id="qr-modal"
+    onclick="if(event.target === this) toggleQrModal(false)"
+    class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-stone-950/55 backdrop-blur-md transition-opacity duration-300"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="qr-modal-title"
+  >
+    <div class="w-full max-w-xs rounded-[28px] glass-surface bg-[#FFF9F5]/90 dark:bg-[#1E191E]/92 border border-white/60 dark:border-amber-200/20 p-6 shadow-2xl text-center space-y-4">
+      <div class="flex items-center justify-between">
+        <span id="qr-modal-title" class="font-mono text-[11px] uppercase tracking-[0.2em] text-stone-600 dark:text-amber-200/75">
+          QR · CARD
+        </span>
+        <button
+          type="button"
+          onclick="toggleQrModal(false)"
+          aria-label="Close QR modal"
+          class="p-1.5 rounded-full text-stone-600 hover:text-stone-950 dark:text-stone-300 dark:hover:text-white transition-colors"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18"></path>
+            <path d="m6 6 12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="mx-auto w-40 h-40 rounded-2xl border border-stone-200/80 dark:border-amber-200/20 bg-white p-2.5 flex items-center justify-center shadow-inner">
+        <img
+          id="qr-image"
+          src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&color=1C1917&bgcolor=FFFFFF&data=https%3A%2F%2Fwww.instagram.com%2Fivanverkhavets%3Fjplx%3DZzRzaXRpZXB3djdt%26utm_source%3Dqr"
+          alt="QR Code"
+          onerror="this.style.display='none'; document.getElementById('qr-fallback').classList.remove('hidden');"
+          class="w-full h-full object-contain rounded-lg"
+        />
+        <div id="qr-fallback" class="hidden font-mono text-xs text-stone-800 break-all">
+          vany_verh
+        </div>
+      </div>
+
+      <div class="space-y-2">
+        <div>
+          <div class="text-base font-medium tracking-tight text-stone-900 dark:text-[#FBF6F0]">
+            vany_verh
+          </div>
+          <div class="font-mono text-[11px] text-stone-500 dark:text-stone-400">
+            Instagram · TikTok · YouTube
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onclick="copyCardUrl()"
+          class="w-full py-2 px-3 rounded-xl border border-stone-900/15 dark:border-amber-200/20 bg-white/70 dark:bg-white/[0.06] hover:bg-white dark:hover:bg-white/[0.12] font-mono text-[11px] text-stone-800 dark:text-amber-100 transition-colors active:scale-95"
+        >
+          <span id="copy-link-label">Copy Link</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 pointer-events-none transition-all duration-300 z-50"
+  >
+    <div class="px-4 py-1.5 rounded-full glass-surface bg-stone-900/90 text-amber-50 dark:bg-[#F5E6D8]/95 dark:text-[#1A1619] border border-white/20 font-mono text-xs tracking-wide shadow-xl">
+      <span id="toast-message">Copied · @vany_verh</span>
+    </div>
+  </div>
+
+  <script>
+    // Bilingual labels for EN and JP
+    const translations = {
+      en: {
+        headerLabel: 'CARD · 01',
+        subtitle: 'CREATOR',
+        instagram: 'Instagram',
+        tiktok: 'TikTok',
+        youtube: 'YouTube',
+        copiedPrefix: 'Copied',
+        qrTitle: 'QR · CARD',
+        copyLink: 'Copy Link',
+        footerTag: 'EN / JP'
+      },
+      jp: {
+        headerLabel: 'カード · 01',
+        subtitle: 'クリエイター',
+        instagram: 'インスタグラム',
+        tiktok: 'ティックトック',
+        youtube: 'ユーチューブ',
+        copiedPrefix: 'コピー完了',
+        qrTitle: 'QR · カード',
+        copyLink: 'リンクをコピー',
+        footerTag: 'JP / EN'
+      }
+    };
+
+    let currentLang = 'en';
+    let toastTimeout = null;
+
+    // Initialize saved sunset / twilight state
+    function initAtmosphere() {
+      try {
+        const savedMood = localStorage.getItem('vany_verh_mood');
+        applyTwilightMood(savedMood === 'twilight');
+      } catch (e) {
+        applyTwilightMood(false);
+      }
+    }
+
+    // Apply sunset or deep twilight lighting overlay
+    function applyTwilightMood(isTwilight) {
+      const overlay = document.getElementById('atmosphere-overlay');
+      if (isTwilight) {
+        document.documentElement.classList.add('dark');
+        overlay.className = 'fixed inset-0 -z-10 pointer-events-none atmosphere-layer bg-gradient-to-b from-[#1A1419]/55 via-[#181217]/65 to-[#0D0A0D]/85';
+      } else {
+        document.documentElement.classList.remove('dark');
+        overlay.className = 'fixed inset-0 -z-10 pointer-events-none atmosphere-layer bg-gradient-to-b from-[#F5C6AA]/15 via-[#241D22]/15 to-[#141013]/50';
+      }
+    }
+
+    // Toggle between sunset and twilight
+    function toggleAtmosphere() {
+      const nextIsTwilight = !document.documentElement.classList.contains('dark');
+      applyTwilightMood(nextIsTwilight);
+      try {
+        localStorage.setItem('vany_verh_mood', nextIsTwilight ? 'twilight' : 'sunset');
+      } catch (e) {}
+    }
+
+    // Switch language between EN and JP
+    function setLanguage(lang) {
+      if (!translations[lang]) return;
+      currentLang = lang;
+      document.documentElement.lang = lang === 'jp' ? 'ja' : 'en';
+
+      const t = translations[lang];
+      document.getElementById('header-label').textContent = t.headerLabel;
+      document.getElementById('subtitle-label').textContent = t.subtitle;
+      document.getElementById('platform-ig').textContent = t.instagram;
+      document.getElementById('platform-tt').textContent = t.tiktok;
+      document.getElementById('platform-yt').textContent = t.youtube;
+      document.getElementById('qr-modal-title').textContent = t.qrTitle;
+      document.getElementById('copy-link-label').textContent = t.copyLink;
+      document.getElementById('footer-lang-tag').textContent = t.footerTag;
+
+      const btnEn = document.getElementById('btn-en');
+      const btnJp = document.getElementById('btn-jp');
+
+      const activeClasses = ['bg-stone-900', 'text-amber-50', 'dark:bg-[#F5E6D8]', 'dark:text-[#1A1619]'];
+      const inactiveClasses = ['text-stone-700', 'hover:text-stone-950', 'dark:text-stone-300', 'dark:hover:text-white'];
+
+      if (lang === 'en') {
+        btnEn.classList.add(...activeClasses);
+        btnEn.classList.remove(...inactiveClasses);
+        btnJp.classList.remove(...activeClasses);
+        btnJp.classList.add(...inactiveClasses);
+      } else {
+        btnJp.classList.add(...activeClasses);
+        btnJp.classList.remove(...inactiveClasses);
+        btnEn.classList.remove(...activeClasses);
+        btnEn.classList.add(...inactiveClasses);
+      }
+    }
+
+    // Copy a social handle and provide instant visual confirmation
+    function copyHandle(handle, btnEl) {
+      const textToCopy = handle || '@vany_verh';
+      copyTextWithFallback(textToCopy, `${translations[currentLang].copiedPrefix} · ${textToCopy}`);
+
+      if (btnEl) {
+        const originalHtml = btnEl.innerHTML;
+        btnEl.innerHTML = `<svg class="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>`;
+        setTimeout(() => {
+          btnEl.innerHTML = originalHtml;
+        }, 1200);
+      }
+    }
+
+    // Copy the card link to clipboard
+    function copyCardUrl() {
+      const url = window.location.protocol.startsWith('http')
+        ? window.location.href
+        : 'https://www.instagram.com/ivanverkhavets?jplx=ZzRzaXRpZXB3djdt&utm_source=qr';
+      copyTextWithFallback(url, `${translations[currentLang].copiedPrefix} · URL`);
+    }
+
+    // Copy helper compatible with sandboxed frames
+    function copyTextWithFallback(text, toastText) {
+      const tempInput = document.createElement('textarea');
+      tempInput.value = text;
+      tempInput.setAttribute('readonly', '');
+      tempInput.style.position = 'absolute';
+      tempInput.style.left = '-9999px';
+      document.body.appendChild(tempInput);
+      tempInput.select();
+
+      try {
+        document.execCommand('copy');
+        showToast(toastText);
+      } catch (err) {
+        showToast(text);
+      } finally {
+        document.body.removeChild(tempInput);
+      }
+    }
+
+    // Toggle QR modal visibility
+    function toggleQrModal(show) {
+      const modal = document.getElementById('qr-modal');
+      if (show) {
+        if (window.location.protocol.startsWith('http')) {
+          const qrImg = document.getElementById('qr-image');
+          qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&color=1C1917&bgcolor=FFFFFF&data=${encodeURIComponent(window.location.href)}`;
+        }
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      } else {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    // Show toast notification
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      const toastMessage = document.getElementById('toast-message');
+      toastMessage.textContent = message;
+
+      toast.classList.remove('opacity-0', 'translate-y-4');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-4');
+      }, 2200);
+    }
+
+    initAtmosphere();
+    setLanguage('en');
+  </script>
+</body>
+</html>
